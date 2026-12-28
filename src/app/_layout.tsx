@@ -18,7 +18,8 @@ export default function RootLayout() {
     const guest = useUserStore((state) => state.guest);
     const entered = signedIn || guest;
     const colors = useColors();
-    const baseTheme = useAppColorScheme() === "dark" ? DarkTheme : DefaultTheme;
+    const scheme = useAppColorScheme();
+    const baseTheme = scheme === "dark" ? DarkTheme : DefaultTheme;
     const theme = useSettingsStore((state) => state.theme);
 
     const navigationTheme = {
@@ -52,9 +53,18 @@ export default function RootLayout() {
 
     return (
         <ThemeProvider value={navigationTheme}>
-            <Stack screenOptions={{ headerShown: false, animation: "ios_from_right" }}>
+            <Stack
+                screenOptions={{
+                    headerShown: false,
+                    animation: "ios_from_right",
+                    // iOS takes the status bar from each screen and ignores <StatusBar>. Left
+                    // unset, it follows the phone's theme instead of the app's.
+                    statusBarStyle: scheme === "dark" ? "light" : "dark",
+                }}
+            >
                 <Stack.Protected guard={!entered} redirectTo="/main">
-                    <Stack.Screen name="index" />
+                    {/* Always dark, over the photos. */}
+                    <Stack.Screen name="index" options={{ statusBarStyle: "light" }} />
                 </Stack.Protected>
                 {/* Open to guests, who can sign in without leaving guest mode first. */}
                 <Stack.Protected guard={!signedIn} redirectTo="/main">
@@ -70,7 +80,6 @@ export default function RootLayout() {
                         options={{
                             presentation: "fullScreenModal",
                             animation: "slide_from_bottom",
-                            // An iOS modal sets its own status bar and ignores <StatusBar>.
                             statusBarStyle: "light",
                         }}
                     />
