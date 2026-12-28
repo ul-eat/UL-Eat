@@ -4,6 +4,12 @@ Mobile app (Android and iOS) for the canteens run by the University of Lisbon's 
 
 UL Eat is an independent student project. It is not an official app of SAS or the University of Lisbon, and it is not run or endorsed by them.
 
+## Showcase
+
+| Welcome | Map | Canteen | Week's menu | Student QR code |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src=".github/assets/01-welcome.png" alt="Welcome screen with a photo of a canteen" width="160"> | <img src=".github/assets/02-map.png" alt="Map of Lisbon with the ULisboa canteens" width="160"> | <img src=".github/assets/03-canteen.png" alt="Técnico - Alameda canteen with today's menu and the student price" width="160"> | <img src=".github/assets/04-week.png" alt="The week's menu for Técnico - Alameda" width="160"> | <img src=".github/assets/05-qr.png" alt="Student QR code screen" width="160"> |
+
 ## Ways to use the app
 
 - **Sign in as a student** — log in with your `@edu.ulisboa.pt` account. Your login is kept in your phone's secure storage and checked with ULisboa when the app opens.
