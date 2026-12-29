@@ -1,9 +1,11 @@
+import * as Network from "expo-network";
 import { StatusBar } from "expo-status-bar";
 import { RotateCw, X } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
     Easing,
+    FadeIn,
     FadeOut,
     useAnimatedStyle,
     useSharedValue,
@@ -13,6 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { QrError } from "@/components/qr-error";
 import { QrPlaceholder } from "@/components/qr-placeholder";
 import { QrCode } from "@/components/ui/qr-code";
 import { Text } from "@/components/ui/text";
@@ -23,16 +26,45 @@ import { goBack } from "@/utils/navigation";
 
 const colors = FixedColors.qr;
 
+const ERROR_MESSAGES = {
+    offline: "Sem ligação à Internet.",
+    failed: "Não foi possível carregar o código QR.",
+};
+
+type QrErrorKind = keyof typeof ERROR_MESSAGES;
+
+/** Asks the phone, because a failed request can also mean that SAS is down. */
+const isOffline = async () => {
+    const state = await Network.getNetworkStateAsync().catch(() => null);
+    return state?.isInternetReachable === false;
+};
+
+const showOfflineAlert = (onRetry: () => void) =>
+    Alert.alert(
+        "Sem ligação à Internet",
+        "Para gerar o código QR, liga os dados móveis ou o Wi-Fi.",
+        [
+            { text: "OK", style: "cancel" },
+            { text: "Tentar novamente", onPress: onRetry },
+        ],
+    );
+
 export default function StudentQrScreen() {
     const insets = useSafeAreaInsets();
     const rotation = useSharedValue(0);
     const [qrBase64, setQrBase64] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<QrErrorKind | null>(null);
     const [requestKey, setRequestKey] = useState(0);
     const username = useUserStore((state) => state.username);
     const password = useUserStore((state) => state.password);
 
     const loading = !qrBase64 && !error;
+
+    const regenerate = useCallback(() => {
+        setQrBase64(null);
+        setError(null);
+        setRequestKey((key) => key + 1);
+    }, []);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -42,14 +74,17 @@ export default function StudentQrScreen() {
             .then((data) => {
                 if (!signal.aborted) setQrBase64(data);
             })
-            .catch((err) => {
+            .catch(async (err) => {
                 if (signal.aborted) return;
                 console.warn("QR generation failed:", err);
-                setError("Não foi possível carregar o código QR.");
+                const offline = await isOffline();
+                if (signal.aborted) return;
+                setError(offline ? "offline" : "failed");
+                if (offline) showOfflineAlert(regenerate);
             });
 
         return () => controller.abort();
-    }, [requestKey, username, password]);
+    }, [requestKey, username, password, regenerate]);
 
     useEffect(() => {
         if (loading) {
@@ -75,12 +110,6 @@ export default function StudentQrScreen() {
     const regenerateIconStyle = useAnimatedStyle(() => ({
         transform: [{ rotate: `${rotation.get()}deg` }],
     }));
-
-    const regenerate = () => {
-        setQrBase64(null);
-        setError(null);
-        setRequestKey((key) => key + 1);
-    };
 
     return (
         <View
@@ -120,7 +149,9 @@ export default function StudentQrScreen() {
                     <QrCode base64={qrBase64} accessibilityLabel="Código QR de estudante" />
                 </Animated.View>
             ) : error ? (
-                <Text style={styles.instructions}>{error}</Text>
+                <Animated.View key="error" entering={FadeIn.duration(150)} style={styles.qr}>
+                    <QrError offline={error === "offline"} message={ERROR_MESSAGES[error]} />
+                </Animated.View>
             ) : (
                 <Animated.View key="placeholder" exiting={FadeOut.duration(150)} style={styles.qr}>
                     <QrPlaceholder />
