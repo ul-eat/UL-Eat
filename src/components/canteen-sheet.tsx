@@ -25,7 +25,7 @@ import { Text } from "@/components/ui/text";
 import { useCanteen } from "@/hooks/use-canteen";
 import { useColors } from "@/hooks/use-colors";
 import type { Canteen } from "@/services/canteens";
-import { currentMeal, openSlot, weekSchedule } from "@/utils/canteen-schedule";
+import { openSlot, todayMenu, weekSchedule } from "@/utils/canteen-schedule";
 
 const TABS = ["Ementa", "Horário"];
 const PANEL_HEIGHT = 340;
@@ -129,7 +129,7 @@ function CanteenDetails({
     const now = new Date();
     const schedule = weekSchedule(canteen);
     const period = openSlot(schedule, now);
-    const { meal, notes } = currentMeal(canteen, now);
+    const { meals, notes } = todayMenu(canteen, now);
     const showPay = !guest && canteen.paymentMethods.includes("qr");
     const openDirections = () => Linking.openURL(directionsUrl(canteen.location));
 
@@ -177,7 +177,7 @@ function CanteenDetails({
                             weight="semibold"
                             style={[styles.menuLabel, { color: colors.textSubtle }]}
                         >
-                            {meal ? `${meal.type} de hoje` : "Ementa de hoje"}
+                            Ementa de hoje
                         </Text>
                         <Pressable accessibilityRole="link" hitSlop={10} onPress={onShowWeek}>
                             <Text
@@ -193,27 +193,34 @@ function CanteenDetails({
                             <Spinner />
                         </View>
                     )}
-                    {status !== "loading" && !meal && (
+                    {status !== "loading" && meals.length === 0 && (
                         <Text style={[styles.row, { color: colors.textMuted }]}>
                             {status === "failed"
                                 ? "Não foi possível carregar a ementa. Verifica a ligação."
                                 : (notes ?? "Sem ementa para hoje.")}
                         </Text>
                     )}
-                    {meal?.dishes.map((dish, index) => (
-                        <Text
-                            key={index}
-                            style={[
-                                styles.row,
-                                { color: colors.text },
-                                index > 0 && {
-                                    borderTopWidth: 1,
-                                    borderTopColor: colors.line,
-                                },
-                            ]}
-                        >
-                            {dish.name}
-                        </Text>
+                    {meals.map((meal) => (
+                        <View key={meal.type} style={styles.meal}>
+                            <Text weight="bold" style={[styles.mealTitle, { color: colors.text }]}>
+                                {meal.type}
+                            </Text>
+                            {meal.dishes.map((dish, index) => (
+                                <Text
+                                    key={index}
+                                    style={[
+                                        styles.row,
+                                        { color: colors.text },
+                                        index > 0 && {
+                                            borderTopWidth: 1,
+                                            borderTopColor: colors.line,
+                                        },
+                                    ]}
+                                >
+                                    {dish.name}
+                                </Text>
+                            ))}
+                        </View>
                     ))}
                     {outdatedSince && (
                         <MenuNotice since={outdatedSince} style={styles.notice} />
@@ -341,6 +348,13 @@ const styles = StyleSheet.create({
     },
     weekLink: {
         fontSize: 14,
+    },
+    meal: {
+        marginTop: 8,
+    },
+    mealTitle: {
+        fontSize: 17,
+        lineHeight: 22,
     },
     row: {
         paddingVertical: 12,

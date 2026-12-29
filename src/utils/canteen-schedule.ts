@@ -74,12 +74,10 @@ export function nextSlot(schedule: WeekSchedule, now: Date) {
     return null;
 }
 
-export function currentMeal(canteen: Canteen, now: Date) {
+export function todayMenu(canteen: Canteen, now: Date) {
     const today = canteen.days.find((day) => day.dateId === toDateId(now));
-    const meals = today?.meals.filter((meal) => meal.dishes.length > 0) ?? [];
-    const type = minutesOfDay(now) < toMinutes(canteen.hours.lunch.close) ? "Almoço" : "Jantar";
     return {
-        meal: meals.find((meal) => meal.type === type) ?? meals[meals.length - 1],
+        meals: today?.meals.filter((meal) => meal.dishes.length > 0) ?? [],
         notes: today?.notes,
     };
 }
